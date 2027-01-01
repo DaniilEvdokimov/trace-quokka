@@ -1,0 +1,15 @@
+TraceQuokka | Local-first observability for AI coding agents.
+Synthetic session
+
+#08  go test -count=1 ./...             passed
+#12  internal/money/round.go            changed
+#14  go test -count=1 ./internal/money  passed
+
+Package   Pass  State    Why
+money     #14   current  same observed inputs
+invoice   #08   stale    invoice -> money (money/round.go)
+checkout  #08   stale    checkout -> invoice -> money (money/round.go)
+notify    #08   current  same observed inputs
+
+Suggested rerun in the demo module
+go test -count=1 ./internal/checkout ./internal/invoice

@@ -5,9 +5,10 @@ Local-first observability for AI coding agents.
 Which green tests still describe the code you are about to review? TraceQuokka
 compares the inputs of each Go package at test time with a final snapshot.
 
-**Stage 0–1 prototype.** The only public command is `demo`. It replays a built-in
-session in memory. It never reads your repository or agent history, starts
-subprocesses, sends telemetry or runs the suggested command.
+**Stage 2 prototype.** Replay a built-in Go test session or inspect an explicitly
+provided Codex JSONL file offline. The demo uses synthetic snapshots. Imported
+logs show actions, failures, repeats and token usage. They lack snapshots,
+so test freshness remains unknown.
 
 ## Quickstart
 
@@ -20,6 +21,38 @@ go run ./cmd/tracequokka demo
 To build a standalone binary, run `go build ./cmd/tracequokka`. Run
 `./tracequokka demo` on Unix or `.\tracequokka.exe demo` in PowerShell.
 The binary works offline without Go, Codex, Git or an API key.
+Building from source for the first time may download Go modules.
+
+## Inspect a synthetic Codex trace
+
+```sh
+./tracequokka import internal/record/testdata/codex.jsonl --source codex
+./tracequokka list --limit 10
+./tracequokka inspect last
+./tracequokka inspect last --format json
+```
+
+Use `import -` for stdin. Input must be UTF-8 JSONL. A leading BOM is accepted.
+Malformed, unknown or oversized events (over 1 MiB) generate line warnings.
+If enough data survives, the import is marked partial. Inspect it to see
+unfinished actions and up to 100 warnings. See the example
+[text](internal/report/testdata/text.golden) and [JSON](internal/report/testdata/json.golden)
+reports for two failed attempts.
+
+### Local data
+
+The CLI only reads the log you supply. It never executes commands from the log,
+searches your Codex history or sends telemetry. It stores filtered facts in
+`sessions.db` under `%LOCALAPPDATA%\TraceQuokka` on Windows or the user
+configuration directory's `tracequokka` subdirectory elsewhere.
+Set `TRACEQUOKKA_HOME` to choose a private directory.
+
+The full ID is a SHA-256 digest of the original bytes. Importing identical bytes
+again keeps the original entry and import order. `last` selects the newest
+distinct import. List timestamps are UTC import times. Use
+`tracequokka delete <id>` with the full ID to delete the local record.
+The source file is untouched. Deletion does not guarantee secure erasure.
+Records persist until deleted.
 
 ## Why test history matters
 
@@ -63,7 +96,9 @@ control run returns the expected outcomes.
   synthetic Codex trace and child processes.
 - `current` means observed inputs match. Keep full CI. The prototype cannot
   see external services, arbitrary file reads or edits reverted between snapshots.
-- Live capture, general-purpose repository analysis, persistent storage and
-  session import are outside this prototype.
+- [Import and storage](docs/decisions/0003-import.md) describes redaction,
+  SQLite and the limits of command matching.
+- Live capture and general-purpose repository analysis remain experimental
+  work for later stages. Codex compatibility has only been tested with fixtures.
 
 See [Contributing](CONTRIBUTING.md). Licensed under [Apache-2.0](LICENSE).

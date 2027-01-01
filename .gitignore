@@ -1,3 +1,5 @@
 /tracequokka
 /tracequokka.exe
 /bin/
+sessions.db
+sessions.db-*

@@ -75,6 +75,10 @@ func Decode(r io.Reader) (session.Run, error) {
 		}
 	}
 	if len(d.run.Turns) == 0 {
+		if len(d.run.Warnings) > 0 {
+			first := d.run.Warnings[0]
+			return session.Run{}, fmt.Errorf("line %d: %s; no Codex turns or items found", first.Line, first.Message)
+		}
 		return session.Run{}, errors.New("no Codex turns or items found")
 	}
 	d.run.ID = hex.EncodeToString(hash.Sum(nil))

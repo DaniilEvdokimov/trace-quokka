@@ -2,6 +2,7 @@ package codex
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 )
@@ -57,6 +58,25 @@ func TestLongStream(t *testing.T) {
 	r, err := Decode(strings.NewReader(strings.Repeat("{\"type\":\"future\"}\n", 100000) + "{\"type\":\"turn.started\"}"))
 	if err != nil || len(r.Warnings) != maxWarnings || r.Dropped != 100001-maxWarnings {
 		t.Fatal(err, r.Dropped)
+	}
+	reader, writer := io.Pipe()
+	defer reader.Close()
+	go func() {
+		defer writer.Close()
+		const turn = `{"type":"turn.started"}
+{"type":"item.started","item":{"id":"a","type":"command_execution","command":"synthetic"}}
+{"type":"item.completed","item":{"id":"a","exit_code":0}}
+{"type":"turn.completed"}
+`
+		for range 25000 {
+			if _, err := io.WriteString(writer, turn); err != nil {
+				return
+			}
+		}
+	}()
+	r, err = Decode(reader)
+	if err != nil || len(r.Turns) != 25000 || r.Status != "completed" || r.Turns[24999].Actions[0].RepeatOf != 99994 {
+		t.Fatal(err, len(r.Turns))
 	}
 }
 

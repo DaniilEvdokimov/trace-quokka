@@ -1,0 +1,9 @@
+Codex session synthetic  completed
+Turns: 1 | Commands: 2 | Failed actions: 2 | Repeated commands: 1
+Repeated command failures: 1
+Duration unknown | Test freshness unknown (no snapshots)
+
+Turn 1  completed  line 1
+  Tokens: unknown
+  #2  command_execution  failed  exit 1
+  #4  command_execution  failed  exit 1  repeats #2 (reason unknown)

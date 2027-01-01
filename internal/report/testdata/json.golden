@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "algorithm_version": "import-v1",
+  "commands": 2,
+  "failed_actions": 2,
+  "repeated_commands": 1,
+  "repeated_failures": 1,
+  "freshness": "unknown",
+  "duration_ms": null,
+  "id": "synthetic",
+  "source": "codex",
+  "status": "completed",
+  "turns": [
+    {
+      "line": 1,
+      "status": "completed",
+      "usage": null,
+      "actions": [
+        {
+          "kind": "command_execution",
+          "status": "failed",
+          "line": 2,
+          "end_line": 3,
+          "exit_code": 1
+        },
+        {
+          "kind": "command_execution",
+          "status": "failed",
+          "line": 4,
+          "end_line": 5,
+          "exit_code": 1,
+          "repeat_of": 2
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

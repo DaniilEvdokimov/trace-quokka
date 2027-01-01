@@ -12,13 +12,14 @@ import (
 )
 
 type summary struct {
-	Schema    int    `json:"schema_version"`
-	Algorithm string `json:"algorithm_version"`
-	Commands  int    `json:"commands"`
-	Failures  int    `json:"failed_actions"`
-	Repeats   int    `json:"repeated_commands"`
-	Freshness string `json:"freshness"`
-	Duration  *int64 `json:"duration_ms"`
+	Schema           int    `json:"schema_version"`
+	Algorithm        string `json:"algorithm_version"`
+	Commands         int    `json:"commands"`
+	Failures         int    `json:"failed_actions"`
+	Repeats          int    `json:"repeated_commands"`
+	RepeatedFailures int    `json:"repeated_failures"`
+	Freshness        string `json:"freshness"`
+	Duration         *int64 `json:"duration_ms"`
 	session.Run
 }
 
@@ -31,6 +32,7 @@ func tokens(n *int64) string {
 
 func Write(w io.Writer, r session.Run, format string) error {
 	s := summary{Schema: 1, Algorithm: "import-v1", Run: r, Freshness: "unknown"}
+	failed := make(map[int]bool)
 	for _, t := range r.Turns {
 		for _, a := range t.Actions {
 			if a.Kind == "command_execution" {
@@ -38,6 +40,10 @@ func Write(w io.Writer, r session.Run, format string) error {
 			}
 			if a.Status == "failed" {
 				s.Failures++
+				if failed[a.RepeatOf] {
+					s.RepeatedFailures++
+				}
+				failed[a.Line] = true
 			}
 			if a.RepeatOf != 0 {
 				s.Repeats++
@@ -52,6 +58,9 @@ func Write(w io.Writer, r session.Run, format string) error {
 	b := bufio.NewWriter(w)
 	fmt.Fprintf(b, "Codex session %s  %s\n", r.ID, r.Status)
 	fmt.Fprintf(b, "Turns: %d | Commands: %d | Failed actions: %d | Repeated commands: %d\n", len(r.Turns), s.Commands, s.Failures, s.Repeats)
+	if s.RepeatedFailures > 0 {
+		fmt.Fprintf(b, "Repeated command failures: %d\n", s.RepeatedFailures)
+	}
 	fmt.Fprintln(b, "Duration unknown | Test freshness unknown (no snapshots)")
 	for i, t := range r.Turns {
 		fmt.Fprintf(b, "\nTurn %d  %s  line %d\n", i+1, t.Status, t.Line)
